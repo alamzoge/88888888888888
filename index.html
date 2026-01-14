@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Romantic Animation</title>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500&family=Pacifico&display=swap" rel="stylesheet">
+    
+    <style>
+        /* --- 1. General Setup --- */
+        body {
+            margin: 0;
+            padding: 0;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: linear-gradient(135deg, #fdfbfb 0%, #ebedee 100%);
+            font-family: 'Pacifico', cursive;
+            overflow: hidden;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* --- 2. Main Text Container --- */
+        .container {
+            font-size: 2.5rem;
+            color: #444;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            position: relative;
+            z-index: 10;
+        }
+
+        .dynamic-wrapper {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            min-width: 60px;
+        }
+
+        /* Brackets Style */
+        .bracket {
+            color: #FF6B6B;
+            font-weight: bold;
+            font-size: 3.5rem;
+            transition: transform 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275), opacity 0.3s;
+        }
+
+        /* The Word 'love' */
+        .love-word {
+            color: #FF6B6B;
+            margin: 0 5px;
+            transition: all 0.5s ease;
+            display: inline-block;
+        }
+
+        /* --- 3. The Better CSS Heart --- */
+        .css-heart {
+            position: relative;
+            width: 30px;
+            height: 30px;
+            background-color: #ff3838;
+            transform: rotate(-45deg) scale(0);
+            opacity: 0;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            box-shadow: -2px 2px 15px rgba(255, 56, 56, 0.4);
+        }
+
+        .css-heart::before,
+        .css-heart::after {
+            content: "";
+            position: absolute;
+            width: 30px;
+            height: 30px;
+            background-color: #ff3838;
+            border-radius: 50%;
+        }
+
+        .css-heart::before { top: -15px; left: 0; }
+        .css-heart::after { left: 15px; top: 0; }
+
+        .css-heart.visible {
+            transform: rotate(-45deg) scale(1.2);
+            opacity: 1;
+        }
+
+        /* --- 4. Final Text Styling --- */
+        .final-msg {
+            font-family: 'Pacifico', cursive;
+            position: absolute;
+            font-size: 4rem;
+            color: #ff3838;
+            opacity: 0;
+            transform: scale(0.5) translateY(20px);
+            transition: all 0.8s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+            text-shadow: 2px 2px 10px rgba(255, 56, 56, 0.2);
+            text-align: center;
+            line-height: 1.2;
+            z-index: 20;
+            width: 100%;
+        }
+
+        .final-msg.show {
+            opacity: 1;
+            transform: scale(1) translateY(0);
+        }
+
+        /* --- 5. Start Screen --- */
+        #start-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(255, 255, 255, 0.95);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            cursor: pointer;
+            transition: opacity 0.5s;
+        }
+
+        .start-btn {
+            font-family: 'Fredoka', sans-serif;
+            font-size: 1.2rem;
+            color: #ff3838;
+            border: 2px solid #ff3838;
+            padding: 15px 40px;
+            border-radius: 50px;
+            background: #fff;
+            box-shadow: 0 4px 15px rgba(255, 56, 56, 0.2);
+            animation: pulse-btn 2s infinite;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        /* --- Animations --- */
+        @keyframes pulse-btn {
+            0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(255, 56, 56, 0.4); }
+            70% { transform: scale(1.05); box-shadow: 0 0 0 10px rgba(255, 56, 56, 0); }
+            100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(255, 56, 56, 0); }
+        }
+
+        @keyframes explode-anim {
+            0% { transform: rotate(-45deg) scale(1.2); opacity: 1; }
+            50% { transform: rotate(-45deg) scale(2); opacity: 0.8; }
+            100% { transform: rotate(-45deg) scale(5); opacity: 0; }
+        }
+
+        .exploding {
+            animation: explode-anim 0.6s forwards ease-out;
+        }
+
+        /* Movement Classes */
+        .hidden { opacity: 0 !important; pointer-events: none; }
+        .squeeze-left { transform: translateX(18px); }
+        .squeeze-right { transform: translateX(-18px); }
+        .squeeze-hard-left { transform: translateX(30px); }
+        .squeeze-hard-right { transform: translateX(-30px); }
+
+    </style>
+</head>
+<body>
+
+    <audio id="bg-music" loop>
+        <source src="music.mp3" type="audio/mpeg">
+        Your browser does not support the audio element.
+    </audio>
+
+    <div id="start-overlay">
+        <div class="start-btn">Tap to Start ❤️</div>
+    </div>
+
+    <div class="container" id="main-container">
+        </div>
+
+    <div class="final-msg" id="final-text">I Love You<br>So Much</div>
+
+    <script>
+        // DOM Elements
+        const container = document.getElementById('main-container');
+        const finalText = document.getElementById('final-text');
+        const startOverlay = document.getElementById('start-overlay');
+        const music = document.getElementById('bg-music');
+        
+        // إعدادات الصوت
+        music.volume = 0.5; // مستوى الصوت 50% لكي لا يكون مزعجاً
+
+        // Utilities
+        const delay = (ms) => new Promise(resolve => setTimeout(resolve, ms));
+        const vibratePhone = (pattern) => {
+            if (navigator.vibrate) navigator.vibrate(pattern);
+        };
+
+        function buildSentence() {
+            container.innerHTML = `
+                <span class="static-text">I</span>
+                <div class="dynamic-wrapper">
+                    <span class="bracket left" id="b-left">[</span>
+                    <span class="love-word" id="word-content">love</span>
+                    <span class="bracket right" id="b-right">]</span>
+                </div>
+                <span class="static-text">you</span>
+            `;
+            container.style.opacity = '1';
+            finalText.classList.remove('show');
+            document.querySelectorAll('.static-text').forEach(el => el.style.opacity = '1');
+        }
+
+        async function runAnimationSequence() {
+            buildSentence();
+            
+            const leftBracket = document.getElementById('b-left');
+            const rightBracket = document.getElementById('b-right');
+            const content = document.getElementById('word-content');
+            
+            await delay(800);
+
+            // Phase 1
+            leftBracket.classList.add('squeeze-left');
+            rightBracket.classList.add('squeeze-right');
+            vibratePhone(40);
+            await delay(600);
+
+            // Phase 2
+            content.style.opacity = '0';
+            content.style.transform = 'scale(0)';
+            await delay(300);
+            
+            // Inject CSS Heart
+            const wrapper = content.parentElement;
+            const heartDiv = document.createElement('div');
+            heartDiv.className = 'css-heart';
+            heartDiv.id = 'heart-element';
+            
+            content.style.display = 'none';
+            wrapper.insertBefore(heartDiv, rightBracket);
+
+            requestAnimationFrame(() => {
+                heartDiv.classList.add('visible');
+            });
+            vibratePhone([50, 30, 50]);
+            
+            await delay(1200);
+
+            // Phase 3
+            leftBracket.classList.add('squeeze-hard-left');
+            rightBracket.classList.add('squeeze-hard-right');
+            
+            let shakeInterval = setInterval(() => {
+                const x = Math.random() * 4 - 2;
+                const y = Math.random() * 4 - 2;
+                heartDiv.style.transform = `rotate(-45deg) scale(1.3) translate(${x}px, ${y}px)`;
+                vibratePhone(20);
+            }, 50);
+
+            await delay(1800); 
+            
+            clearInterval(shakeInterval);
+            
+            // Phase 4
+            heartDiv.classList.add('exploding');
+            vibratePhone(400);
+            
+            leftBracket.style.opacity = '0';
+            rightBracket.style.opacity = '0';
+            document.querySelectorAll('.static-text').forEach(el => el.style.opacity = '0');
+
+            await delay(400);
+
+            // Phase 5
+            finalText.classList.add('show');
+            vibratePhone([100, 50, 100, 50, 200]);
+            
+            await delay(4000);
+
+            finalText.classList.remove('show');
+            await delay(1000);
+            heartDiv.remove();
+            
+            runAnimationSequence();
+        }
+
+        // تشغيل التطبيق والموسيقى عند الضغط
+        startOverlay.addEventListener('click', () => {
+            // محاولة تشغيل الموسيقى
+            music.play().catch(e => console.log("Audio play failed (user interaction needed first):", e));
+            
+            startOverlay.style.opacity = '0';
+            setTimeout(() => {
+                startOverlay.style.display = 'none';
+                runAnimationSequence();
+            }, 500);
+        });
+
+    </script>
+</body>
+</html>
